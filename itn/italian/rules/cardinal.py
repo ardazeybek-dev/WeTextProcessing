@@ -67,25 +67,30 @@ class Cardinal(Processor):
         # ``centotto``/``centottanta`` drop the final ``o`` of the hundred.
         elided = string_map([(written, spoken[:-1]) for written, spoken in load_rows("italian/data/numbers/hundreds.tsv")])
         two_ott = ("ott" + self.VSIGMA) @ two
+        # A joined final ``tre`` takes an accent: ``centotré``, ``duemilatré``.
+        accented_three = pynini.cross("tré", "03")
         three = (
             insert("0") + two
             | hundreds + insert("00")
             | hundreds + join + two
             | elided + two_ott
+            | hundreds + accented_three
         ).optimize()
         three_no_one = (three @ (pynini.closure(digit, 3, 3) - "001")).optimize()
-        rest3 = insert("000") | join + three
+        rest3 = insert("000") | join + three | insert("0") + accented_three
         six = (
             insert("000") + three
             | pynini.cross("mille", "001") + rest3
             | three_no_one + join + delete("mila") + rest3
         ).optimize()
-        rest6 = insert("000000") | space + six
+        # ``un milione e duecentomila``
+        space_and = space + delete("e ").ques
+        rest6 = insert("000000") | space_and + six
         millions = pynini.cross("un milione", "001") | three_no_one + delete(" milioni")
         billions = pynini.cross("un miliardo", "001") | three_no_one + delete(" miliardi")
         thousand_millions = six @ ((pynini.closure(digit, 3, 3) - "000") + pynini.closure(digit, 3, 3))
         padded = (
-            billions + (space + millions | insert("000")) + rest6
+            billions + (space_and + millions | insert("000")) + rest6
             | insert("000") + millions + rest6
             | insert("000000") + six
             | thousand_millions + delete(" milioni") + rest6
