@@ -65,7 +65,7 @@ def test_parenthesized_exchange_boundaries(normalizer, written, spoken):
 
 
 def test_original_fixture_count_and_trailing_spaces():
-    assert len(CASES) == 395
+    assert len(CASES) == 398
     assert CASES[68].values == ("2024년", "이천이십사년 ")
 
 
