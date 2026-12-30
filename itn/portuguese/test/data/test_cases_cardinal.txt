@@ -68,3 +68,10 @@ um quatrilhão e um~1000000000000001
 um quatrilhão e uma~1000000000000001
 um sextilhão e um~1000000000000000000001
 um sextilhão e uma~1000000000000000000001
+quatro milhões novecentos mil~4900000
+quatro milhões e novecentos mil~4900000
+quatro milhões novecentos mil duzentos e sessenta e três~4900263
+um milhão cinquenta mil trezentos e um~1050301
+dois milhões mil~2001000
+dois bilhões trezentos milhões quinhentos mil~2300500000
+quatro milhões duzentos~4 milhões 200

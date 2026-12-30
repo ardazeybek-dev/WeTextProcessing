@@ -89,7 +89,9 @@ class Cardinal(Processor):
         tops = [lower_prefix_e]
         for singular, plural in SCALES:
             scale = delete(singular) | delete(plural)
-            rest = connector + lower_prefix_e | space + lower_no_prefix
+            # The connector is optional here, because "e" is only required before
+            # the last group: "dois milhões quinhentos mil trezentos e um".
+            rest = (connector | space) + lower_prefix_e | space + lower_no_prefix
             current_prefix_e = (prefix_e + space + scale + rest).optimize()
             current_no_prefix = ((no_prefix + space + scale | add_weight(insert("000"), 0.1)) + rest).optimize()
             lower_prefix_e, lower_no_prefix = current_prefix_e, current_no_prefix
