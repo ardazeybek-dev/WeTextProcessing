@@ -44,6 +44,8 @@ class Measure(Processor):
         prefix = number + (rmspace + units).ques + to
         measure = prefix.ques + number + rmspace + units
         measure |= measure + rmspace + delete("/") + insert("毎") + rmspace + units
+        # 68°F => 華氏六十八度
+        measure |= insert("華氏") + prefix.ques + number + rmspace + (delete("°F") | delete("℉")) + insert("度")
         self.measure = self.apply_input_processor(measure, self.input_normalizer)
 
         # 10km/h, 2m/s
