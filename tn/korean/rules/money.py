@@ -33,8 +33,12 @@ class Money(Processor):
         grouped += (delete(",") + self.DIGIT**3).plus
         number = ((plain | grouped) @ cardinal.graph).optimize()
         scale = pynini.union("만", "억", "조")
-        amount = (number | number + scale).optimize()
         minor = self.DIGIT**2
+        # $12.5, $1.5억; two digits without a scale are the minor amount
+        point = number + pynini.cross(".", "점")
+        fraction = pynini.difference(self.DIGIT.plus, minor) @ cardinal.digits.plus
+        decimal = (point + fraction | point + cardinal.digits.plus + scale).optimize()
+        amount = (number | number + scale | decimal).optimize()
 
         currency_prefix = pynini.string_file(get_abs_path("korean/data/money/currency_major.tsv"))
         currency_suffix = currency_prefix.copy().project("output").optimize()
@@ -46,7 +50,8 @@ class Money(Processor):
         number_tag |= self.tag_field("integer_part", number + scale)
         prefix = self.tag_field("currency_maj", currency_prefix) + self.DELETE_SPACE + insert(" ")
         suffix = insert(" ") + self.tag_field("currency_maj", currency_suffix)
-        self.tagger = self.add_tokens(prefix + number_tag | number_tag + suffix)
+        decimal_tag = self.tag_field("integer_part", decimal)
+        self.tagger = self.add_tokens(prefix + (number_tag | decimal_tag) | number_tag + suffix)
 
         integer = self.verbalize_field("integer_part", amount)
         won = currency @ pynini.accep("원")
