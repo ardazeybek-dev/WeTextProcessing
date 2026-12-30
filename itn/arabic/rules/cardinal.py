@@ -20,9 +20,12 @@ from pynini.lib.pynutil import delete, insert
 from itn.utils import get_abs_path
 from tn.processor import Processor
 
+# Powers of thousand and their plurals.
+SCALES = (("ألف", ("آلاف", "اَلاف")), ("مليون", ("ملايين", )), ("مليار", ("مليارات", )))
 
-def spell_out():
-    """Written digits (1..999999) -> Arabic number words, in every accepted spelling."""
+
+def spell_out(scales):
+    """Written digits, three more for each of ``scales``, -> Arabic number words, in every accepted spelling."""
 
     digit_100 = pynini.string_file(get_abs_path("arabic/data/number/digit_100.tsv"))
     digit_1000 = pynini.string_file(get_abs_path("arabic/data/number/digit_1000.tsv"))
@@ -54,23 +57,40 @@ def spell_out():
     hundreds = pynini.union(pynini.cross("1", hundred), pynini.cross("2", two_hundred),
                             three_to_nine + insert(" ").ques + insert(hundred))
     hundreds = (hundreds + tail(2, [two_digits, last_digit])).optimize()
-    thousand = pynini.union("آلاف", "اَلاف", "ألف", "ألفا", "ألفًا", "ألفاً")
-    thousands = pynini.union(pynini.cross("1", "ألف"), pynini.cross("2", pynini.union("ألفان", "ألفين", "ألفي")))
-    thousands |= (three_to_nine | two_digits | hundreds) + insert(" ") + insert(thousand)
-    thousands += tail(3, [hundreds, two_digits, last_digit])
-    return (digit | two_digits | hundreds | thousands).optimize()
+    count = (three_to_nine | two_digits | hundreds).optimize()
+    padded = delete("0").star + pynini.difference(byte.DIGIT.plus, "0" + byte.DIGIT.star)
+    graph = digit | two_digits | hundreds
+    rest = tail(3, [hundreds, two_digits, last_digit])
+    zeros = ""
+    for noun, plural in scales:
+        counted = pynini.union(noun, noun + "ا", noun + "ًا", noun + "اً", *plural)
+        scale = pynini.cross("1", pynini.union(noun, "واحد " + noun)) | pynini.cross("2", noun + pynini.union("ان", "ين", "ي"))
+        scale = (scale | count + insert(" ") + insert(counted)).optimize()
+        lower = rest.copy()
+        if zeros:
+            # خمسة ملايين ونصف (المليون) is 5500000, and نصف مليون is 500000.
+            part = pynini.cross("500", "نصف") | pynini.cross("250", "ربع")
+            lower |= insert(" و") + part + delete(zeros) + insert(" " + pynini.union(noun, "ال" + noun)).ques
+            graph |= part + delete(zeros) + insert(" " + noun)
+        graph |= scale + lower
+        # The same three digits as part of a larger number.
+        rest = (delete("000") + rest | conjunction + (byte.DIGIT**3 @ padded @ scale) + lower).optimize()
+        zeros += "000"
+    return graph.optimize()
 
 
 class Cardinal(Processor):
-    """Number words up to 999999, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
+    """Number words below 10^12, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
 
     The tagger keeps the spoken words; the verbalizer writes the digits.
     """
 
     def __init__(self):
         super().__init__(name="cardinal", ordertype="itn")
-        self.spoken = spell_out()
-        self.graph = pynini.invert(self.spoken).optimize()
+        # Decimals and fractions stay below a million: مليون ونصف is not 1000000 1/2.
+        self.spoken = spell_out(SCALES[:1])
+        self.below_million = pynini.invert(self.spoken).optimize()
+        self.graph = pynini.invert(spell_out(SCALES)).optimize()
         self.negative = pynini.cross("سالب", "-")
         sign = self.tag_field("negative", self.negative) + delete(" ") + insert(" ")
         self.tagger = self.add_tokens(sign.ques + self.tag_field("integer", self.graph))

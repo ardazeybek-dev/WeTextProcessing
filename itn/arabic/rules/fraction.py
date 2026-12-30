@@ -34,7 +34,7 @@ class Fraction(Processor):
     def __init__(self, cardinal):
         super().__init__(name="fraction", ordertype="itn")
         self.cardinal = cardinal
-        number = cardinal.graph
+        number = cardinal.below_million
         singular = pynini.string_file(get_abs_path("arabic/data/number/fraction_singular.tsv"))
         dual = pynini.string_file(get_abs_path("arabic/data/number/fraction_dual.tsv"))
         plural = pynini.string_file(get_abs_path("arabic/data/number/fraction_plural.tsv"))

@@ -48,11 +48,11 @@ class Decimal(Processor):
     def tag_number(self):
         """Raw decimal fields without the sign, shared with measure."""
 
-        tagger = self.tag_field("integer_part", self.cardinal.graph) + pynini.accep(" ") + delete("و")
+        tagger = self.tag_field("integer_part", self.cardinal.below_million) + pynini.accep(" ") + delete("و")
         tagger += self.tag_field("fractional_part", self.fractional)
         return tagger + (pynini.accep(" ") + self.tag_field("quantity", self.quantity)).ques
 
     def verbalize_number(self):
-        verbalizer = self.verbalize_field("integer_part", self.cardinal.graph) + insert(".")
+        verbalizer = self.verbalize_field("integer_part", self.cardinal.below_million) + insert(".")
         verbalizer += self.verbalize_field("fractional_part", self.fractional, True)
         return verbalizer + (insert(" ") + self.verbalize_field("quantity", self.quantity, True)).ques
