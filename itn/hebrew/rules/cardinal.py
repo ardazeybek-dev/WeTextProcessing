@@ -68,7 +68,9 @@ class Cardinal(Processor):
         hundred = (hundred | insert("0") + two_digit | insert("00") + digit).optimize()
         self.graph_hundred = trim(hundred @ NONZERO @ STRIP_ZEROS)
 
-        large_prefix = hundred | insert("0") + two_digit | insert("00") + string_file("numbers/thousands.tsv")
+        # The construct forms are three to ten, so ten needs only one leading zero.
+        construct = ((insert("00") | insert("0")) + string_file("numbers/thousands.tsv")) @ DIGIT**3
+        large_prefix = hundred | insert("0") + two_digit | construct
         delete_thousand = delete("אלפים") | delete("אלף", weight=0.001)
         thousands = DELETE_OPTIONAL_AND + (
             insert("00") + string_file("numbers/thousands_exception.tsv")

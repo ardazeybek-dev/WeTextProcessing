@@ -52,6 +52,18 @@ def test_original_fixture_count():
     assert CASES[-1].values == ("יש לי חמישה תפוחים", "יש לי חמישה תפוחים")
 
 
+@pytest.mark.parametrize("spoken, written", [
+    ("עשרת אלפים", "10,000"),
+    ("מיליון ועשרת אלפים", "1,010,000"),
+    ("שני מיליון ועשרת אלפים ומאה", "2,010,100"),
+    ("מיליון וחמשת אלפים", "1,005,000"),
+    ("שנים עשר", "12"),
+    ("חמש מאות ושנים עשר אלף וארבעים", "512,040"),
+])
+def test_ten_and_twelve_thousand(normalizer, spoken, written):
+    assert normalizer.normalize(spoken) == written
+
+
 @pytest.mark.parametrize("spoken, written", CASES)
 def test_original(normalizer, spoken, written):
     assert normalizer.normalize(spoken) == written
