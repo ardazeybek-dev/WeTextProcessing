@@ -34,11 +34,11 @@ class Money(Processor):
         number = ((plain | grouped) @ cardinal.graph).optimize()
         scale = pynini.union("만", "억", "조")
         minor = self.DIGIT**2
-        # $12.5, $1.5억; two digits without a scale are the minor amount
+        # $12.5 and $1.5억. Two digits without a scale are the minor amount, and won has no decimals.
         point = number + pynini.cross(".", "점")
-        fraction = pynini.difference(self.DIGIT.plus, minor) @ cardinal.digits.plus
-        decimal = (point + fraction | point + cardinal.digits.plus + scale).optimize()
-        amount = (number | number + scale | decimal).optimize()
+        decimal = (point + (pynini.difference(self.DIGIT.plus, minor) @ cardinal.digits.plus)).optimize()
+        decimal_scale = (point + cardinal.digits.plus + scale).optimize()
+        amount = (number | number + scale | decimal | decimal_scale).optimize()
 
         currency_prefix = pynini.string_file(get_abs_path("korean/data/money/currency_major.tsv"))
         currency_suffix = currency_prefix.copy().project("output").optimize()
@@ -50,8 +50,11 @@ class Money(Processor):
         number_tag |= self.tag_field("integer_part", number + scale)
         prefix = self.tag_field("currency_maj", currency_prefix) + self.DELETE_SPACE + insert(" ")
         suffix = insert(" ") + self.tag_field("currency_maj", currency_suffix)
-        decimal_tag = self.tag_field("integer_part", decimal)
-        self.tagger = self.add_tokens(prefix + (number_tag | decimal_tag) | number_tag + suffix)
+        foreign = currency_prefix @ pynini.difference(self.VSIGMA, "원")
+        foreign_prefix = self.tag_field("currency_maj", foreign) + self.DELETE_SPACE + insert(" ")
+        decimals = foreign_prefix + self.tag_field("integer_part", decimal)
+        decimals |= prefix + self.tag_field("integer_part", decimal_scale)
+        self.tagger = self.add_tokens(prefix + number_tag | decimals | number_tag + suffix)
 
         integer = self.verbalize_field("integer_part", amount)
         won = currency @ pynini.accep("원")
