@@ -43,7 +43,7 @@ class Money(Processor):
 
     def __init__(self, cardinal):
         super().__init__(name="money", ordertype="itn", token_orders=TOKEN_ORDER)
-        number = cardinal.graph
+        number = cardinal.graph_before_noun
         major = "arabic/data/money/currency_major.tsv"
         local = "arabic/data/money/local_currency.tsv"
         # Names listed in both tables (ريال سعودي, درهم إماراتي) take the local symbol.

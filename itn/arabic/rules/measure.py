@@ -38,12 +38,12 @@ class Measure(Processor):
                                         for name, symbol in names.items()]).optimize()
         negative = cardinal.negative
         sign = self.tag_field("negative", negative) + self.DELETE_EXTRA_SPACE
-        quantity = self.tag_field("integer", cardinal.graph) | decimal.tag_number() | fraction.tag_number()
+        quantity = self.tag_field("integer", cardinal.graph_before_noun) | decimal.tag_number() | fraction.tag_number()
         units = self.DELETE_EXTRA_SPACE + self.tag_field("units", self.units)
         self.tagger = self.add_tokens(sign.ques + quantity + units)
 
         sign = self.verbalize_field("negative", negative) + delete(" ")
-        quantity = self.verbalize_field("integer", cardinal.graph) | decimal.verbalize_number()
+        quantity = self.verbalize_field("integer", cardinal.graph_before_noun) | decimal.verbalize_number()
         quantity |= fraction.verbalize_number()
         units = self.verbalize_field("units", self.units, True)
         self.verbalizer = self.delete_tokens(sign.ques + quantity + units)

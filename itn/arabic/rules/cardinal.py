@@ -22,11 +22,10 @@ from tn.processor import Processor
 
 
 def spell_out():
-    """Written digits (1..9999) -> Arabic number words, one digit per place value."""
+    """Written digits (1..10^12-1) -> Arabic number words, one digit per place value."""
 
     digit = pynini.string_file(get_abs_path("arabic/data/number/digit.tsv"))
     digit_100 = pynini.string_file(get_abs_path("arabic/data/number/digit_100.tsv"))
-    digit_1000 = pynini.string_file(get_abs_path("arabic/data/number/digit_1000.tsv"))
     teens = pynini.string_file(get_abs_path("arabic/data/number/teens.tsv"))
     # tens.tsv also lists 10 -> مئة, which would let "100" pose as two digits.
     tens = byte.DIGIT @ pynini.string_file(get_abs_path("arabic/data/number/tens.tsv"))
@@ -44,13 +43,37 @@ def spell_out():
 
     hundreds = pynini.union(pynini.cross("1", "مئة"), pynini.cross("2", "مئتان"), digit_100 + insert(" مئة"))
     hundreds = (hundreds + tail(2, [two_digits, digit])).optimize()
-    thousands = pynini.union(pynini.cross("1", "ألف"), pynini.cross("2", "ألفان"), digit_1000 + insert(" اَلاف"))
-    thousands += tail(3, [hundreds, two_digits, digit])
-    return (digit | two_digits | hundreds | thousands).optimize()
+    below_thousand = (digit | two_digits | hundreds).optimize()
+
+    # The counted noun is plural after 3..10, also at the end of a larger
+    # count: 103000 -> مئة وثلاثة اَلاف, but 100000 -> مئة ألف.
+    nonzero = byte.DIGIT - "0"
+    plural = byte.DIGIT.ques + ("0" + (byte.DIGIT - "0" - "1" - "2") | "10")
+    plural |= pynini.union(*"3456789")
+    singular = pynini.difference(nonzero + byte.DIGIT**(0, 2), pynini.union(plural, "1", "2", "200"))
+
+    def scale(noun, few):
+        """Counts 1..999 of a power of thousand."""
+        return pynini.union(
+            pynini.cross("1", noun),
+            pynini.cross("2", noun + "ان"),
+            pynini.cross("200", "مئتا " + noun),
+            plural @ below_thousand + insert(" " + few),
+            singular @ below_thousand + insert(" " + noun),
+        ).optimize()
+
+    padded = delete("0").star + nonzero + byte.DIGIT.star
+    graph = below_thousand
+    rest = tail(3, [hundreds, two_digits, digit])
+    for noun, few in (("ألف", "اَلاف"), ("مليون", "ملايين"), ("مليار", "مليارات")):
+        count = scale(noun, few)
+        graph |= count + rest
+        rest = (delete("000", weight=0.001) + rest | conjunction + (byte.DIGIT**3 @ padded @ count) + rest).optimize()
+    return graph.optimize()
 
 
 class Cardinal(Processor):
-    """Number words up to 9999, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
+    """Number words below 10^12, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
 
     The tagger keeps the spoken words; the verbalizer writes the digits.
     """
@@ -59,6 +82,11 @@ class Cardinal(Processor):
         super().__init__(name="cardinal", ordertype="itn")
         self.spoken = spell_out()
         self.graph = pynini.invert(self.spoken).optimize()
+        # A final dual loses its nun before a counted noun: مليونان, but مليونا دولار.
+        dual = pynini.union("مئتا", "ألفا", "مليونا", "مليارا")
+        construct = self.VSIGMA + dual + (insert("ن") | pynini.accep("ن"))
+        construct |= pynini.difference(self.VSIGMA, self.VSIGMA + dual + pynini.accep("ن").ques)
+        self.graph_before_noun = (construct @ self.graph).optimize()
         self.negative = pynini.cross("سالب", "-")
         sign = self.tag_field("negative", self.negative) + delete(" ") + insert(" ")
         self.tagger = self.add_tokens(sign.ques + self.tag_field("integer", self.graph))
