@@ -68,3 +68,8 @@ um quatrilhão e um~1000000000000001
 um quatrilhão e uma~1000000000000001
 um sextilhão e um~1000000000000000000001
 um sextilhão e uma~1000000000000000000001
+dezasseis~16
+dezassete~17
+dezanove~19
+dezassete mil setecentos e um~17701
+cento e dezanove~119

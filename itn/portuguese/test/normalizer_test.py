@@ -41,7 +41,7 @@ def normalizer(shared_pipeline):
 
 
 def test_original_fixture_count_and_spaces():
-    assert len(CASES) == 281
+    assert len(CASES) == 288
     assert ("", "") in [case.values for case in CASES]
     assert ("x ", "x") in [case.values for case in CASES]
 
